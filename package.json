@@ -1,0 +1,30 @@
+{
+  "name": "agent-camp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node dist/collector/server.js",
+    "build": "tsc -p tsconfig.json && npm --prefix web run build",
+    "typecheck": "tsc -p tsconfig.json --noEmit && npm --prefix web run typecheck",
+    "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "start:collector": "node dist/collector/server.js",
+    "start:mcp": "node dist/mcp/index.js",
+    "dev:web": "npm --prefix web run dev",
+    "emit:sample": "node --experimental-strip-types scripts/sample-emitter.ts"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "dependencies": {
+    "@hono/node-server": "^1.13.8",
+    "@modelcontextprotocol/sdk": "^1.8.0",
+    "chokidar": "^4.0.3",
+    "hono": "^4.7.5",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.10",
+    "typescript": "^5.8.2"
+  }
+}

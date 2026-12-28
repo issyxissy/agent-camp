@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "agent-camp": {
+      "command": "node",
+      "args": [
+        "/ABSOLUTE/PATH/TO/agent-camp/dist/mcp/index.js"
+      ],
+      "env": {
+        "MONITOR_PORT": "3456"
+      },
+      "disabled": false,
+      "autoApprove": [
+        "post_agent_message"
+      ]
+    }
+  }
+}

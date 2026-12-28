@@ -1,0 +1,169 @@
+.card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: border-color 0.15s ease;
+}
+
+.card:hover {
+  border-color: #475569;
+}
+
+.systemCard {
+  background-color: rgba(30, 41, 59, 0.55);
+  border-style: dashed;
+}
+
+.compact {
+  padding: 10px 12px;
+  gap: 6px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.agents {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: #0b1120;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.agentName {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.arrow {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.badgeDelegate {
+  background-color: rgba(56, 189, 248, 0.16);
+  color: #38bdf8;
+}
+
+.badgeQuestion {
+  background-color: rgba(251, 191, 36, 0.16);
+  color: #fbbf24;
+}
+
+.badgeReport {
+  background-color: rgba(52, 211, 153, 0.16);
+  color: #34d399;
+}
+
+.badgeThought {
+  background-color: rgba(167, 139, 250, 0.16);
+  color: #a78bfa;
+}
+
+.badgeSystem {
+  background-color: rgba(148, 163, 184, 0.16);
+  color: #94a3b8;
+}
+
+.time {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.body {
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.body :global(p) {
+  margin: 0 0 8px;
+}
+
+.body :global(p:last-child) {
+  margin-bottom: 0;
+}
+
+.body :global(pre) {
+  background-color: #0f172a;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 10px 12px;
+  overflow-x: auto;
+  font-size: 12px;
+  margin: 8px 0;
+}
+
+.body :global(code) {
+  background-color: rgba(15, 23, 42, 0.7);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.body :global(pre code) {
+  background-color: transparent;
+  padding: 0;
+}
+
+.body :global(ul),
+.body :global(ol) {
+  margin: 4px 0 8px;
+  padding-left: 20px;
+}
+
+.artifacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 4px;
+}
+
+.artifactChip {
+  font-size: 11px;
+  color: var(--text-secondary);
+  background-color: rgba(15, 23, 42, 0.8);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 2px 8px;
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
