@@ -450,7 +450,9 @@ export function OfficeView({ events, onSelectAgent }: OfficeViewProps) {
             const statusText = isSpeaking && latestEvent
               ? `${TYPE_ACTION_LABEL[latestEvent.type].icon} ${TYPE_ACTION_LABEL[latestEvent.type].action}`
               : isTarget && latestEvent
-                ? `⚡ ${latestEvent.from} の依頼を対応中`
+                ? latestEvent.type === 'report'
+                  ? `🙏 ありがとう！`
+                  : `⚡ ${latestEvent.from} の依頼を対応中`
                 : null;
 
             return (
