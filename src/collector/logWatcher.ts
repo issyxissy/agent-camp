@@ -53,6 +53,14 @@ function isTargetLogFile(filePath: string): boolean {
   return filePath.endsWith('.jsonl') || filePath.endsWith('.db-wal');
 }
 
+type ProjectConfidence = 'high' | 'low';
+
+interface TranscriptEntry {
+  type?: string;
+  content?: string;
+  tool_calls?: Array<{ name?: string; args?: Record<string, string> }>;
+}
+
 function extractProjectName(text: string, fallbackSessionId: string): string {
   // /Users/<user>/Projects/(101/)?<project-name>/... の形式からプロジェクト名を抽出
   const match = text.match(/\/Users\/[^/\s"\\]+\/Projects\/(?:101\/)?([^/\s"\\]+)/);
@@ -60,6 +68,49 @@ function extractProjectName(text: string, fallbackSessionId: string): string {
     return match[1];
   }
   return fallbackSessionId;
+}
+
+function extractHighConfidenceProject(entry: TranscriptEntry): string | null {
+  if (entry.type === 'USER_INPUT' && entry.content) {
+    const detected = extractProjectName(entry.content, '');
+    if (detected) return detected;
+  }
+  if (entry.type === 'PLANNER_RESPONSE' && Array.isArray(entry.tool_calls)) {
+    for (const tc of entry.tool_calls) {
+      if (!tc.args) continue;
+      for (const key of ['Path', 'Cwd', 'ScriptPath', 'TargetFile', 'DirectoryPath', 'SearchPath']) {
+        const val = tc.args[key];
+        if (typeof val === 'string') {
+          const detected = extractProjectName(val, '');
+          if (detected) return detected;
+        }
+      }
+    }
+  }
+  return null;
+}
+
+function detectProjectFromTranscript(
+  fullText: string,
+): { project: string; confidence: ProjectConfidence } | null {
+  let lowCandidate: string | null = null;
+  for (const line of fullText.split('\n')) {
+    if (!line.trim()) continue;
+    try {
+      const entry = JSON.parse(line) as TranscriptEntry;
+      const high = extractHighConfidenceProject(entry);
+      if (high) {
+        return { project: high, confidence: 'high' };
+      }
+    } catch {
+      // 不完全なJSON行はスキップ
+    }
+    if (!lowCandidate) {
+      const low = extractProjectName(line, '');
+      if (low) lowCandidate = low;
+    }
+  }
+  return lowCandidate ? { project: lowCandidate, confidence: 'low' } : null;
 }
 
 function extractUserRequest(content: string): string {
@@ -137,7 +188,18 @@ export function startLogWatcher(
   }
 
   const fileOffsets = new Map<string, number>();
-  const sessionProjectMap = new Map<string, string>();
+  const sessionProjectMap = new Map<string, { project: string; confidence: ProjectConfidence }>();
+
+  const updateSessionProject = (
+    convId: string,
+    project: string,
+    confidence: ProjectConfidence,
+  ) => {
+    const existing = sessionProjectMap.get(convId);
+    if (!existing || (existing.confidence === 'low' && confidence === 'high')) {
+      sessionProjectMap.set(convId, { project, confidence });
+    }
+  };
 
   const parseTranscriptDiff = (filePath: string) => {
     try {
@@ -160,30 +222,30 @@ export function startLogWatcher(
         const convMatch = filePath.match(/brain\/([^/]+)\//);
         const convId = convMatch?.[1] ?? new Date().toISOString().slice(0, 10);
 
-        // まだプロジェクト名が未特定ならファイル全体から取得を試みる
-        if (!sessionProjectMap.has(convId)) {
+        // まだプロジェクト名が未特定（または低信頼）ならファイル全体から高信頼なパスを探索
+        const cached = sessionProjectMap.get(convId);
+        if (!cached || cached.confidence === 'low') {
           const fullBuf = Buffer.alloc(stat.size);
           fs.readSync(fd, fullBuf, 0, stat.size, 0);
-          const detected = extractProjectName(fullBuf.toString('utf8'), '');
+          const detected = detectProjectFromTranscript(fullBuf.toString('utf8'));
           if (detected) {
-            sessionProjectMap.set(convId, detected);
+            updateSessionProject(convId, detected.project, detected.confidence);
           }
         }
 
         for (const line of lines) {
           try {
-            const entry = JSON.parse(line) as {
-              type?: string;
-              content?: string;
-              tool_calls?: Array<{ name?: string; args?: Record<string, string> }>;
-            };
+            const entry = JSON.parse(line) as TranscriptEntry;
+
+            const highProject = extractHighConfidenceProject(entry);
+            if (highProject) {
+              updateSessionProject(convId, highProject, 'high');
+            }
 
             if (entry.type === 'USER_INPUT' && entry.content) {
-              const project = extractProjectName(
-                entry.content,
-                sessionProjectMap.get(convId) ?? convId.slice(0, 8),
-              );
-              sessionProjectMap.set(convId, project);
+              const project =
+                sessionProjectMap.get(convId)?.project ??
+                extractProjectName(entry.content, convId.slice(0, 8));
               const orchestratorName = `Orchestrator (${project})`;
               onSystemEvent({
                 session_id: project,
@@ -193,12 +255,12 @@ export function startLogWatcher(
                 message: extractUserRequest(entry.content),
               });
             } else if (entry.type === 'PLANNER_RESPONSE') {
-              let project = sessionProjectMap.get(convId);
+              let project = sessionProjectMap.get(convId)?.project;
               if (!project) {
                 const detected = extractProjectName(line, '');
                 if (detected) {
                   project = detected;
-                  sessionProjectMap.set(convId, detected);
+                  updateSessionProject(convId, detected, 'low');
                 } else {
                   project = convId.slice(0, 8);
                 }

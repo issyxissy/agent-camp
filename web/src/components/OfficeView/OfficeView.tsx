@@ -21,6 +21,11 @@ interface ScreenOverlay {
   visible: boolean;
 }
 
+function normalizeAgentName(name: string): string {
+  const lower = name.toLowerCase();
+  return lower === 'user' || lower === 'human' || lower === 'me' ? 'Me' : name;
+}
+
 export function OfficeView({ events, onSelectAgent }: OfficeViewProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [overlays, setOverlays] = useState<ScreenOverlay[]>([]);
@@ -30,19 +35,14 @@ export function OfficeView({ events, onSelectAgent }: OfficeViewProps) {
 
   const { agents, latestByAgent, latestEvent, recentEvents, activeAgentSet, pendingLinks } =
     useMemo(() => {
-      const normalize = (n: string) => {
-        const lower = n.toLowerCase();
-        return lower === 'user' || lower === 'human' || lower === 'me' ? 'Me' : n;
-      };
-
       const agentEvents = events.filter((ev) => ev.type !== 'system');
       const names = new Set<string>();
       const latestMap = new Map<string, AgentEvent>();
       const pendingMap = new Map<string, { from: string; to: string }>();
 
       for (const ev of agentEvents) {
-        const fromName = ev.from ? normalize(ev.from) : '';
-        const toName = ev.to ? normalize(ev.to) : '';
+        const fromName = ev.from ? normalizeAgentName(ev.from) : '';
+        const toName = ev.to ? normalizeAgentName(ev.to) : '';
         if (fromName && fromName !== 'All') {
           names.add(fromName);
           latestMap.set(fromName, ev);
@@ -65,8 +65,8 @@ export function OfficeView({ events, onSelectAgent }: OfficeViewProps) {
 
       const activeSet = new Set<string>();
       for (const ev of agentEvents.slice(-3)) {
-        if (ev.from && ev.from !== 'All') activeSet.add(normalize(ev.from));
-        if (ev.to && ev.to !== 'All') activeSet.add(normalize(ev.to));
+        if (ev.from && ev.from !== 'All') activeSet.add(normalizeAgentName(ev.from));
+        if (ev.to && ev.to !== 'All') activeSet.add(normalizeAgentName(ev.to));
       }
 
       const latestEv = agentEvents[agentEvents.length - 1] ?? null;
@@ -218,8 +218,8 @@ export function OfficeView({ events, onSelectAgent }: OfficeViewProps) {
       }));
     if (latestEvent?.type === 'report' && latestEvent.from && latestEvent.to && latestEvent.to !== 'All') {
       allLinks.push({
-        from: latestEvent.from,
-        to: latestEvent.to,
+        from: normalizeAgentName(latestEvent.from),
+        to: normalizeAgentName(latestEvent.to),
         color: 0x22c55e,
         maxLoops: 5,
       });
@@ -249,8 +249,8 @@ export function OfficeView({ events, onSelectAgent }: OfficeViewProps) {
     let desiredCamPos: THREE.Vector3 | null = null;
     let desiredTarget: THREE.Vector3 | null = null;
     if (latestEvent && latestEvent.to !== 'All') {
-      const fromSt = stationMap.get(latestEvent.from);
-      const toSt = stationMap.get(latestEvent.to);
+      const fromSt = stationMap.get(normalizeAgentName(latestEvent.from));
+      const toSt = stationMap.get(normalizeAgentName(latestEvent.to));
       if (fromSt && toSt) {
         const mid = fromSt.pos.clone().add(toSt.pos).multiplyScalar(0.5);
         mid.y = 0.8;
@@ -287,11 +287,13 @@ export function OfficeView({ events, onSelectAgent }: OfficeViewProps) {
       const isAnimating = elapsed < PULSE_DURATION;
 
       // 発言中のキャラをメッセージ送信直後だけバウンス + 右端季節オブジェのキラキラ回転
+      const latestFrom = latestEvent?.from ? normalizeAgentName(latestEvent.from) : null;
+      const latestTo = latestEvent?.to ? normalizeAgentName(latestEvent.to) : null;
       for (const [name, st] of stationMap.entries()) {
-        const isSpeaking = latestEvent?.from === name;
+        const isSpeaking = latestFrom === name;
         const isWorking =
           latestEvent !== null &&
-          (latestEvent.from === name || latestEvent.to === name || latestEvent.to === 'All');
+          (latestFrom === name || latestTo === name || latestEvent.to === 'All');
         const baseY = detectRole(name) === 'service' ? 0 : 0.44;
         st.char.position.y =
           baseY + (isSpeaking && isAnimating ? Math.abs(Math.sin(elapsed * 6)) * 0.18 : 0);
@@ -444,9 +446,10 @@ export function OfficeView({ events, onSelectAgent }: OfficeViewProps) {
             const roleMeta = ROLE_META[role];
             const color = getAgentColor(ov.name);
             const lastEv = latestByAgent.get(ov.name);
-            const isSpeaking = latestEvent?.from === ov.name;
+            const isSpeaking = latestEvent?.from ? normalizeAgentName(latestEvent.from) === ov.name : false;
             const isTarget =
-              latestEvent !== null && (latestEvent.to === ov.name || latestEvent.to === 'All');
+              latestEvent !== null &&
+              ((latestEvent.to ? normalizeAgentName(latestEvent.to) === ov.name : false) || latestEvent.to === 'All');
             const statusText = isSpeaking && latestEvent
               ? `${TYPE_ACTION_LABEL[latestEvent.type].icon} ${TYPE_ACTION_LABEL[latestEvent.type].action}`
               : isTarget && latestEvent
