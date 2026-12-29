@@ -38,7 +38,7 @@ export function FilterBar({
       <div className={styles.left}>
         <div className={styles.brandStatus}>
           <span className={`${styles.dot} ${connected ? styles.online : styles.offline}`} />
-          <span className={styles.brandTitle}>Antigravity Monitor</span>
+          <span className={styles.brandTitle}>Agent Camp</span>
           <span className={styles.countBadge}>{totalEvents}</span>
         </div>
 

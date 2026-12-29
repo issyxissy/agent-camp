@@ -25,7 +25,7 @@ export function AgentSidebar({
   return (
     <aside className={styles.sidebar}>
       <div className={styles.brand}>
-        <div className={styles.title}>Antigravity Monitor</div>
+        <div className={styles.title}>Agent Camp</div>
         <div className={styles.statusRow}>
           <span className={`${styles.dot} ${connected ? styles.online : styles.offline}`} />
           <span className={styles.statusText}>{connected ? 'SSE 接続中' : '再接続待機中'}</span>
