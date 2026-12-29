@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.2](https://github.com/issyxissy/agent-camp/compare/v0.1.1...v0.1.2) (2026-12-29)
+
+
+### ✨ Features
+
+* show thank you bubble when receiving a report ([8503502](https://github.com/issyxissy/agent-camp/commit/85035029181611433645096f84dc232e7005267c))
+* show thank you bubble when receiving a report ([b33b35d](https://github.com/issyxissy/agent-camp/commit/b33b35decd2087e21cbd33763774d0d5ebea1336))
+
 ## [0.1.1](https://github.com/issyxissy/agent-camp/compare/v0.1.0...v0.1.1) (2026-12-29)
 
 
