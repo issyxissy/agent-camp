@@ -475,7 +475,7 @@ export function OfficeView({ events, onSelectAgent }: OfficeViewProps) {
                     <span>{roleMeta.icon}</span>
                     <span>{roleMeta.displayName ?? ov.name}</span>
                   </div>
-                  {lastEv && activeAgentSet.has(ov.name) && (
+                  {!isTarget && lastEv && activeAgentSet.has(ov.name) && (
                     <div className={styles.overlayMsg}>{lastEv.message}</div>
                   )}
                 </button>
